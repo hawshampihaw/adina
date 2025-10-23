@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>psst… I have to tell you something</title>
+  <meta name="description" content="A tiny interactive website for a very important question." />
+  <meta property="og:title" content="psst… I have to tell you something" />
+  <meta property="og:description" content="A tiny interactive website for a very important question." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#ff7ab6" />
+  <style>
+    :root{
+      --bg1:#0f1021; /* deep plum */
+      --bg2:#1b1d3a; /* indigo */
+      --grad1:#ff7ab6; /* pink */
+      --grad2:#ffd166; /* honey */
+      --card: rgba(255,255,255,0.12);
+      --glow: rgba(255,122,182,0.55);
+      --text:#f7f7fb;
+      --muted:#cfd2ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--text); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 20% 10%, rgba(255,122,182,.25), transparent 60%),
+                  radial-gradient(900px 700px at 90% 90%, rgba(255,209,102,.18), transparent 60%),
+                  linear-gradient(160deg,var(--bg1),var(--bg2));
+      overflow:hidden;
+    }
+    .center{
+      position:fixed; inset:0; display:grid; place-items:center; padding:24px;
+    }
+    .panel{
+      position:absolute; inset:0; display:grid; place-items:center; padding:24px;
+      transition: transform .7s cubic-bezier(.16,.84,.44,1), opacity .55s ease;
+    }
+    .card{
+      width:min(720px, 92vw);
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.05) inset;
+      padding: clamp(20px, 4vw, 44px);
+      text-align:center;
+    }
+    h1{ font-size: clamp(28px, 4.4vw, 46px); margin: 0 0 8px; line-height:1.05 }
+    p{ font-size: clamp(16px, 2.8vw, 20px); margin: 8px 0 22px; color: var(--muted)}
+    .cta{
+      appearance:none; border:0; cursor:pointer; border-radius:14px; padding:14px 22px; font-weight:700;
+      font-size:18px; background:linear-gradient(90deg,var(--grad1),var(--grad2)); color:#111;
+      box-shadow: 0 10px 30px var(--glow), 0 1px 0 rgba(255,255,255,.6) inset;
+      transition: transform .08s ease, box-shadow .25s ease;
+    }
+    .cta:active{ transform: translateY(1px) }
+    .ghost{
+      background:transparent; color:var(--text); border:1px solid rgba(255,255,255,.25);
+      box-shadow:none; margin-left:10px
+    }
+    .hint{ font-size: 13px; opacity:.75 }
+
+    /* Slide-out animation for panels */
+    .hide-up{ transform: translateY(-120%) rotate(-2deg); opacity:0 }
+    .hide-left{ transform: translateX(-120%) rotate(-3deg); opacity:0 }
+    .hide-down{ transform: translateY(120%) rotate(2deg); opacity:0 }
+
+    /* Final screen */
+    .final{ opacity:0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease }
+    .final.show{ opacity:1; transform:none }
+    .big{ font-size: clamp(42px, 7vw, 84px); line-height:1.02; letter-spacing:.5px }
+    .hearts{ position:fixed; inset:0; pointer-events:none; overflow:hidden }
+    .heart{ position:absolute; font-size:20px; animation: floatUp 6s linear infinite; opacity:.85 }
+    @keyframes floatUp{ to{ transform: translateY(-120vh) scale(1.2); opacity:.1 } }
+
+    /* Typewriter */
+    .type{ border-right: 2px solid rgba(255,255,255,.8); white-space:nowrap; overflow:hidden }
+
+    /* Footer */
+    .footer{ position:fixed; bottom:10px; left:0; right:0; text-align:center; font-size:12px; opacity:.6 }
+    .footer a{ color: var(--muted); text-decoration: none; border-bottom: 1px dotted rgba(255,255,255,.35) }
+
+    /* Canvas for confetti */
+    canvas#confetti{ position:fixed; inset:0; pointer-events:none }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="hearts" id="hearts"></div>
+
+  <!-- Panels stack -->
+  <div class="center" id="stack">
+    <section class="panel" data-exit="hide-up">
+      <div class="card">
+        <h1 id="greet">Psst… I have to tell you something.</h1>
+        <p>Just a tiny thing, but it means the world to me. 💫</p>
+        <button class="cta" data-next>Okay, tell me</button>
+        <p class="hint">tap / click</p>
+      </div>
+    </section>
+    <section class="panel" data-exit="hide-left">
+      <div class="card">
+        <h1>It’s very important.</h1>
+        <p>Like, heart‑thumping, palms‑sweaty important. 🙈</p>
+        <button class="cta" data-next>I'm listening</button>
+        <button class="cta ghost" data-skip>Skip ahead</button>
+      </div>
+    </section>
+    <section class="panel" data-exit="hide-down">
+      <div class="card">
+        <h1>Promise you won’t close this tab?</h1>
+        <p>There’s something beautiful waiting right under here. 🌟</p>
+        <button class="cta" data-next>Promise</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Final message -->
+  <div class="center final" id="final">
+    <div class="card">
+      <h1 class="big"><span id="finalTo"></span><span id="type" class="type"></span></h1>
+      <p style="margin-top:14px">No pressure—only love. 💖</p>
+      <div style="margin-top:18px">
+        <button class="cta" id="yesBtn">Yes! ✨</button>
+        <button class="cta ghost" id="awwBtn">Aww… let’s talk ☕</button>
+      </div>
+      <p class="hint" style="margin-top:10px">(You can replay from the beginning)</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    Tip: add <code>?to=Name</code> to the link to personalize it. Example: <code>?to=Ali</code>
+  </div>
+
+<script>
+(function(){
+  // --- Simple settings you can edit ---
+  const DEFAULT_TO = ""; // shows before the proposal if provided via URL param ?to=
+  const PROPOSAL_TEXT = "Will you marry me?"; // main line
+
+  // read URL params
+  const params = new URLSearchParams(location.search);
+  const nameTo = params.get('to')?.trim() || DEFAULT_TO;
+
+  // personalize intro + final
+  const greet = document.getElementById('greet');
+  const finalTo = document.getElementById('finalTo');
+  if(nameTo){
+    greet.textContent = `${nameTo}, I have to tell you something.`;
+    finalTo.textContent = `${nameTo}, `;
+  }
+
+  // Panel logic
+  const stack = document.getElementById('stack');
+  const panels = Array.from(stack.querySelectorAll('.panel'));
+  let idx = 0;
+
+  function nextPanel(skipAll=false){
+    if(idx >= panels.length){ return showFinal(); }
+    const p = panels[idx];
+    const exitClass = p.dataset.exit || 'hide-up';
+    requestAnimationFrame(()=>{
+      p.classList.add(exitClass);
+      setTimeout(()=>{ p.style.display='none'; idx++; skipAll? nextPanel(true): null; if(!skipAll && idx>=panels.length) showFinal(); }, 620);
+    });
+  }
+
+  // Buttons
+  document.querySelectorAll('[data-next]').forEach(b=> b.addEventListener('click', ()=> nextPanel()));
+  document.querySelectorAll('[data-skip]').forEach(b=> b.addEventListener('click', ()=> { while(idx < panels.length){ nextPanel(true); } }));
+
+  // Also advance on space/enter
+  window.addEventListener('keydown', (e)=>{
+    if(['Enter',' '].includes(e.key)){
+      nextPanel();
+    }
+  });
+
+  // Hearts background
+  const heartsWrap = document.getElementById('hearts');
+  function spawnHearts(){
+    for(let i=0;i<16;i++){
+      const el = document.createElement('div');
+      el.className='heart';
+      el.style.left = Math.random()*100 + 'vw';
+      el.style.bottom = '-10vh';
+      el.style.animationDelay = (Math.random()*6)+'s';
+      el.textContent = ['💖','💘','💞','💕','💓'][Math.floor(Math.random()*5)];
+      heartsWrap.appendChild(el);
+    }
+  }
+  spawnHearts();
+
+  // Typewriter for final line
+  const final = document.getElementById('final');
+  const type = document.getElementById('type');
+  function typeWriter(text){
+    type.textContent = '';
+    let i=0; const speed = 70;
+    function tick(){
+      if(i <= text.length){
+        type.textContent = text.slice(0,i++);
+        setTimeout(tick, speed);
+      } else {
+        type.classList.remove('type'); // stop caret
+      }
+    }
+    tick();
+  }
+
+  function showFinal(){
+    final.classList.add('show');
+    type.classList.add('type');
+    typeWriter(PROPOSAL_TEXT);
+    confettiBurst();
+  }
+
+  // Replay
+  document.getElementById('awwBtn').addEventListener('click', ()=> location.reload());
+
+  // YES button -> more confetti!
+  document.getElementById('yesBtn').addEventListener('click', ()=>{
+    for(let i=0;i<3;i++) setTimeout(confettiBurst, i*350);
+  });
+
+  // --- Tiny confetti ---
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  let W,H; function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+  addEventListener('resize', resize); resize();
+
+  const pieces = [];
+  function confettiBurst(){
+    const n= 120;
+    for(let i=0;i<n;i++){
+      pieces.push({
+        x: W/2, y: H/2, r: Math.random()*6+2,
+        vx: (Math.random()-0.5)*8,
+        vy: (Math.random()-1.2)*8,
+        a: Math.random()*Math.PI,
+        va: (Math.random()-0.5)*0.2,
+        life: 120+Math.random()*60
+      });
+    }
+  }
+
+  function loop(){
+    ctx.clearRect(0,0,W,H);
+    for(let i=pieces.length-1; i>=0; i--){
+      const p = pieces[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.a += p.va; p.life--;
+      const s = Math.abs(Math.cos(p.a))*0.6 + 0.4;
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.a);
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life/180));
+      ctx.fillStyle = `hsl(${(p.a*180/Math.PI*3)%360}, 90%, 60%)`;
+      ctx.fillRect(-p.r*s, -p.r*s, p.r*2*s, p.r*2*s);
+      ctx.restore();
+      if(p.life<=0 || p.y>H+50) pieces.splice(i,1);
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>
